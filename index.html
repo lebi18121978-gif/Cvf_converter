@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CVF Converter</title>
+<style>
+:root{--bg:#f2f1ec;--card:#fff;--ink:#151628;--mut:#5f6179;--line:#d9d8cf;--acc:#4f5df0;--accink:#fff;--ok:#16915a;--bad:#c0392b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11121e;--card:#1a1c2d;--ink:#eceefb;--mut:#9a9cb8;--line:#33364f;--acc:#7a87ff;--accink:#11121e;--ok:#3fcf8e;--bad:#ff7b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11121e;--card:#1a1c2d;--ink:#eceefb;--mut:#9a9cb8;--line:#33364f;--acc:#7a87ff;--accink:#11121e;--ok:#3fcf8e;--bad:#ff7b6b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 48px}
+h1{margin:0 0 4px;font-size:34px;line-height:1.1;letter-spacing:-.03em;font-weight:800}
+.sub{margin:0 0 22px;color:var(--mut);max-width:52ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:16px;font-weight:700}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
+input[type=file]{padding:8px;background:transparent;border-style:dashed}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mut);margin:10px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;background:var(--acc);color:var(--accink)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+#st{font-size:13px;color:var(--mut);min-height:20px}
+#st.err{color:var(--bad)}
+.film{background:#0b0b12;border-radius:10px;padding:14px 0;margin-top:12px;position:relative;
+background-image:radial-gradient(circle,#2a2b3d 2px,transparent 2.5px);background-size:16px 10px;background-repeat:repeat-x;background-position:0 2px}
+.film::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:10px;background:inherit;background-position:0 0}
+.film canvas{display:block;margin:0 auto;max-width:100%;height:auto;image-rendering:pixelated;background:#000}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px}
+dt{color:var(--mut)}dd{margin:0;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>CVF Converter</h1>
+<p class="sub">Chọn một video, chỉnh vài thông số, rồi lấy file CVF để bỏ vào thư mục ColorVideo cho Color Video Player. Mọi xử lý chạy ngay trên máy bạn, video không được tải lên đâu cả.</p>
+
+<section>
+<h2>Video nguồn</h2>
+<input id="file" type="file" accept="video/*" aria-label="Chọn file video">
+<p class="hint" id="info">Chưa chọn video.</p>
+</section>
+
+<section>
+<h2>Thông số</h2>
+<div class="grid">
+<div class="full"><label for="title">Tên video (hiện trong player)</label><input id="title" maxlength="60" placeholder="Tên video"></div>
+<div><label for="ver">Phiên bản CVF</label>
+<select id="ver"><option value="1">CVF1 (tối đa 63 màu)</option><option value="2" selected>CVF2 (tối đa 189 màu)</option><option value="3">CVF3 (ảnh lớn, hàng-delta)</option></select></div>
+<div><label for="pxf">Pixel mỗi khung</label>
+<select id="pxf"><option value="12288">≈ 12 nghìn (128×96)</option><option value="27648">≈ 28 nghìn (192×144)</option><option value="49152" selected>≈ 49 nghìn (256×192)</option><option value="110592">≈ 111 nghìn (384×288)</option><option value="196608">≈ 197 nghìn (512×384)</option><option value="307200">≈ 307 nghìn (640×480)</option><option value="549552">≈ 550 nghìn (856×642)</option><option value="custom">Tùy chọn…</option></select></div>
+<div id="pxcw" hidden><label for="pxc">Số pixel mỗi khung (1.000–600.000)</label><input id="pxc" type="number" min="1000" max="600000" value="100000"></div>
+<div><label for="fps">Số khung mỗi giây</label>
+<select id="fps"><option>10</option><option>15</option><option>24</option><option selected>30</option></select></div>
+<div><label for="max">Dài tối đa (giây)</label><input id="max" type="number" min="1" max="600" value="30"></div>
+<div><label for="colors" id="clab">Số màu (2–189)</label><input id="colors" type="number" min="2" max="189" value="64"></div>
+<div><label for="opt">Tối ưu cho player yếu</label><select id="opt"><option value="0">Tắt</option><option value="1">Vừa</option><option value="2" selected>Mạnh</option><option value="3">Rất mạnh</option></select></div>
+<div><label for="mode">Kiểu file</label><select id="mode"><option value="0" selected>Tự động (nhiều phần nếu dài)</option><option value="1">1 file duy nhất</option><option value="2">Nhiều phần (tiết kiệm RAM)</option></select></div>
+<div><label for="cap">Giới hạn dung lượng (MB)</label><input id="cap" type="number" min="1" max="300" value="8"></div>
+<div><label for="key">Keyframe cách nhau (khung)</label><input id="key" type="number" min="1" max="600" value="60"></div>
+</div>
+<p class="hint" id="vhint"></p>
+<p class="hint">Tối ưu giúp giảm số khối đổi mỗi khung (nguyên nhân chính khiến player tụt xuống vài FPS) và làm file nhỏ đi: giữ nguyên màu cũ nếu màu mới chỉ lệch nhẹ, và gộp các đốm 1–2 pixel. Càng mạnh thì hình càng hơi "bệt" nhưng càng mượt và nhẹ, nhất là với video thật có nhiễu.</p>
+<p class="hint">Trang sẽ ước tính dung lượng ngay từ vài chục khung đầu và tự dừng nếu vượt giới hạn (với kiểu nhiều phần, giới hạn tính cho từng phần), để bạn không phải chờ hết rồi mới thấy file quá nặng. Kiểu nhiều phần cắt video thành các file nhỏ khoảng 4 giây; player chỉ giữ phần đang phát và phần kế tiếp trong bộ nhớ, nên video dài không còn bị giới hạn bởi RAM. Game thật sự chỉ nên nạp file vài MB (máy yếu dễ crash khi trên khoảng 5 MB).</p>
+<p class="hint" id="calc"></p>
+<div class="row" style="margin-top:14px"><button id="go" disabled>Chuyển đổi</button><button id="stop" class="ghost" hidden>Dừng</button></div>
+<div class="bar" aria-hidden="true"><i id="pb"></i></div>
+<div id="st" role="status">Sẵn sàng.</div>
+<div class="film" id="film" hidden><canvas id="pv" width="16" height="12"></canvas></div>
+</section>
+
+<section id="res" hidden>
+<h2>Kết quả</h2>
+<dl id="stats"></dl>
+<div class="row"><button id="save">Lưu file .cvf (nén zip)</button><button id="savetxt" class="ghost">Lưu .txt</button></div>
+<p class="hint">Trang này không được phép lưu thẳng đuôi .cvf, nên file .cvf được gói trong một file .zip. Giải nén zip trên điện thoại sẽ ra đúng file .cvf, rồi bỏ vào workspace/ColorVideo. Bản .zip cũng nhỏ hơn nhiều khi tải. Độ nặng khi chạy trong game phụ thuộc dung lượng file chứ không phụ thuộc đuôi file.</p>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const num = v => v < 62 ? B64[v] : (v -= 62, B64[62 + (v >> 6)] + B64[v & 63]);       // màu: <62 một ký tự
+const gapC = g => g < 48 ? B64[g] : (g -= 48, B64[48 + (g >> 6)] + B64[g & 63]);       // số hàng bỏ qua
+const lenC = n => n <= 32 ? B64[n - 1] : (n -= 33, B64[32 + (n >> 6)] + B64[n & 63]); // độ dài run
+let vid = null, busy = false, stopReq = false, out = null;
+
+function msg(t, err) { const s = $('#st'); s.textContent = t; s.className = err ? 'err' : ''; }
+function prog(a) { $('#pb').style.width = Math.max(0, Math.min(1, a)) * 100 + '%'; }
+const VERS = {
+  1: { max: 63, txt: 'CVF1: ký hiệu 1 ký tự, tối đa 63 màu. Đơn giản nhất, player nào cũng đọc được.' },
+  2: { max: 189, txt: 'CVF2: tối đa 189 màu, ghi phần điểm ảnh thay đổi. Cân bằng tốt cho ảnh nhỏ đến vừa.' },
+  3: { max: 190, txt: 'CVF3: ghi lại các hàng đã đổi, có thêm thông số cho player. Hợp ảnh lớn (từ khoảng 250 nghìn pixel); cần player có tính năng rowrun.' }
+};
+function pxTarget() { const v = $('#pxf').value; return v === 'custom' ? Math.min(600000, Math.max(1000, +$('#pxc').value || 1000)) : +v; }
+function dims() {
+  const asp = vid ? vid.videoWidth / vid.videoHeight : 4 / 3, P = pxTarget();
+  let W = Math.min(1000, Math.max(8, Math.round(Math.sqrt(P * asp)))), H = Math.max(1, Math.round(W / asp));
+  if (H > 1000) { H = 1000; W = Math.min(1000, Math.max(8, Math.round(H * asp))); }
+  const fps = +$('#fps').value, dur = vid ? Math.min(vid.duration, +$('#max').value || 1) : 0;
+  return { W, H, fps, dur, N: Math.max(1, Math.floor(dur * fps)) };
+}
+function verUI() {
+  const v = VERS[$('#ver').value], c = $('#colors'); c.max = v.max; if (+c.value > v.max) c.value = v.max;
+  $('#clab').textContent = `Số màu (2–${v.max})`; $('#vhint').textContent = v.txt;
+  $('#pxcw').hidden = $('#pxf').value !== 'custom'; calc();
+}
+function calc() {
+  if (!vid) { $('#calc').textContent = ''; return; }
+  const d = dims();
+  $('#calc').textContent = `Sẽ tạo ${d.N} khung ${d.W}×${d.H} (${(d.W * d.H).toLocaleString('vi')} pixel/khung, tổng ${(d.W * d.H * d.N / 1e6).toFixed(1)} triệu pixel).`;
+}
+['pxf', 'pxc', 'fps', 'max', 'ver'].forEach(i => $('#' + i).addEventListener('input', verUI));
+verUI();
+
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (vid) URL.revokeObjectURL(vid.src);
+  vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
+  $('#go').disabled = true; $('#info').textContent = 'Đang đọc video…';
+  vid.onloadeddata = () => {
+    $('#info').textContent = `${f.name} • ${vid.videoWidth}×${vid.videoHeight} • ${vid.duration.toFixed(1)} giây`;
+    $('#title').value = f.name.replace(/\.[^.]+$/, '').slice(0, 60);
+    $('#max').value = Math.min(30, Math.ceil(vid.duration));
+    $('#go').disabled = false; calc();
+  };
+  vid.onerror = () => { vid = null; $('#info').textContent = 'Trình duyệt không đọc được video này. Thử file MP4 (H.264) hoặc WebM.'; };
+  vid.src = URL.createObjectURL(f);
+};
+
+const seek = t => new Promise(r => {
+  if (Math.abs(vid.currentTime - t) < 1e-4 && vid.readyState >= 2) return r();
+  let done = false, tm;
+  const fin = () => { if (done) return; done = true; clearTimeout(tm); vid.removeEventListener('seeked', fin); r(); };
+  tm = setTimeout(fin, 400); // một số trình duyệt không bắn 'seeked' khi nhảy trong cùng một khung: không để treo
+  vid.addEventListener('seeked', fin); vid.currentTime = t;
+});
+
+function medianCut(hist, K) {
+  const rgb = i => [(i >> 10) & 31, (i >> 5) & 31, i & 31];
+  const first = []; for (let i = 0; i < 32768; i++) if (hist[i]) first.push(i);
+  const boxes = [first];
+  while (boxes.length < K) {
+    let bi = -1, best = 0;
+    boxes.forEach((b, i) => { if (b.length > 1) { let s = 0; for (const e of b) s += hist[e]; if (s > best) { best = s; bi = i; } } });
+    if (bi < 0) break;
+    const b = boxes[bi], mn = [31, 31, 31], mx = [0, 0, 0];
+    for (const e of b) { const c = rgb(e); for (let k = 0; k < 3; k++) { if (c[k] < mn[k]) mn[k] = c[k]; if (c[k] > mx[k]) mx[k] = c[k]; } }
+    let ch = 0; for (let k = 1; k < 3; k++) if (mx[k] - mn[k] > mx[ch] - mn[ch]) ch = k;
+    b.sort((x, y) => rgb(x)[ch] - rgb(y)[ch]);
+    let tot = 0; for (const e of b) tot += hist[e];
+    let acc = 0, cut = 1;
+    for (let i = 0; i < b.length; i++) { acc += hist[b[i]]; if (acc >= tot / 2) { cut = Math.min(Math.max(i + 1, 1), b.length - 1); break; } }
+    boxes.splice(bi, 1, b.slice(0, cut), b.slice(cut));
+  }
+  return boxes.map(b => {
+    let r = 0, g = 0, bl = 0, t = 0;
+    for (const e of b) { const c = rgb(e), w = hist[e]; r += c[0] * w; g += c[1] * w; bl += c[2] * w; t += w; }
+    const f = 255 / 31; return { c: [Math.round(r / t * f), Math.round(g / t * f), Math.round(bl / t * f)], n: t };
+  }).sort((a, b) => b.n - a.n);                       // màu hay dùng đứng trước -> mã 1 ký tự
+}
+
+function rectsOf(idx, W, H) {                          // khối chữ nhật sau khi gộp theo chiều dọc (giống player)
+  let prev = new Map(); const all = [];
+  for (let y = 0; y < H; y++) {
+    const cur = new Map(), o = y * W; let x = 0;
+    while (x < W) {
+      const c = idx[o + x]; let e = x + 1; while (e < W && idx[o + e] === c) e++;
+      const k = (x * 1024 + (e - x)) * 256 + c; let r = prev.get(k);
+      if (r) r.h++; else { r = { y, x, w: e - x, h: 1, c }; all.push(r); }
+      cur.set(k, r); x = e;
+    }
+    prev = cur;
+  }
+  return all.map(r => r.y + ',' + r.x + ',' + r.w + ',' + r.h + ',' + r.c);
+}
+
+function encode(cur, prev, W, H) {                     // codec rle-rowdelta: chỉ ghi các hàng đã đổi
+  const o = ['A']; let last = -1;
+  for (let y = 0; y < H; y++) {
+    const b = y * W;
+    if (prev) { let same = true; for (let x = 0; x < W; x++) if (cur[b + x] !== prev[b + x]) { same = false; break; } if (same) continue; }
+    o.push(gapC(y - last - 1)); last = y;
+    let x = 0; while (x < W) { const c = cur[b + x]; let e = x + 1; while (e < W && cur[b + e] === c) e++; o.push(num(c), lenC(e - x)); x = e; }
+  }
+  return o.join('');
+}
+
+function encode2(cur, prev, v1) {                      // CVF2: ký hiệu 0 = giữ nguyên, s>=1 = màu s-1. CVF1 (v1): ký hiệu = chỉ số màu, 63 = giữ nguyên
+  const n = cur.length, o = []; let i = 0;
+  while (i < n) {
+    const c = cur[i], same = prev && c === prev[i]; let e = i + 1;
+    if (same) { while (e < n && cur[e] === prev[e]) e++; }
+    else { while (e < n && cur[e] === c && !(prev && cur[e] === prev[e])) e++; }
+    const sc = v1 ? B64[same ? 63 : c] : num(same ? 0 : c + 1);
+    for (let l = e - i; l > 0;) { const t = Math.min(l, 2080); o.push(sc, lenC(t)); l -= t; }
+    i = e;
+  }
+  return o.join('');
+}
+
+const hasRVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+
+// Duyệt các khung cần lấy (idxs tăng dần). onFrame(i) chạy khi canvas cx đã chứa ảnh tại thời điểm i/fps.
+// Cách nhanh: cho video phát liền và bắt từng khung bằng requestVideoFrameCallback (không phải tua từng khung).
+function scan(idxs, fps, cx, W, H, onFrame, rate0, cap) {
+  return new Promise((resolve, reject) => {
+    let k = 0, rate = rate0, spent = 0, cnt = 0, lastCnt = 0, over = false;
+    const draw = () => cx.drawImage(vid, 0, 0, W, H);
+    const finish = () => { if (over) return; over = true; vid.pause(); vid.onended = null; resolve(); };
+    const fail = e => { if (over) return; over = true; vid.pause(); vid.onended = null; reject(e); };
+    const due = mt => {
+      while (k < idxs.length && idxs[k] / fps <= mt + 0.5 / fps) {
+        const t1 = performance.now(); draw(); onFrame(idxs[k]); spent += performance.now() - t1; cnt++; k++;
+      }
+    };
+    if (hasRVFC) {
+      const step = (now, md) => {
+        if (over) return;
+        try {
+          if (stopReq) return fail(0);
+          due(md.mediaTime);
+          if (k >= idxs.length) return finish();
+          if (cnt >= 8 && cnt - lastCnt >= 8) {    // tự chỉnh tốc độ phát theo thời gian xử lý mỗi khung
+            lastCnt = cnt; const pr = spent / cnt;
+            rate = Math.max(0.25, Math.min(cap, 1000 / (fps * Math.max(pr, 1) * 1.4))); vid.playbackRate = rate;
+          }
+          vid.requestVideoFrameCallback(step);
+        } catch (e) { fail(e); }
+      };
+      vid.onended = () => { try { while (k < idxs.length && !over) { draw(); onFrame(idxs[k++]); } finish(); } catch (e) { fail(e); } };
+      seek(idxs[0] / fps).then(() => { vid.playbackRate = rate; vid.requestVideoFrameCallback(step); return vid.play(); }).catch(fail);
+    } else {                                      // trình duyệt cũ: quay về cách tua từng khung
+      (async () => {
+        try { for (; k < idxs.length; k++) { if (stopReq) throw 0; await seek(idxs[k] / fps); draw(); onFrame(idxs[k]); if (k % 4 === 3) await new Promise(r => setTimeout(r)); } finish(); }
+        catch (e) { fail(e); }
+      })();
+    }
+  });
+}
+
+async function run() {
+  if (!vid || busy) return;
+  busy = true; stopReq = false; out = null;
+  $('#go').disabled = true; $('#stop').hidden = false; $('#res').hidden = true; $('#film').hidden = false;
+  try {
+    const { W, H, fps, dur, N } = dims();
+    const VER = +$('#ver').value, K = Math.min(VERS[VER].max, Math.max(2, +$('#colors').value | 0)), KEY = Math.max(1, +$('#key').value | 0);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const pv = $('#pv'); pv.width = W; pv.height = H; const pc = pv.getContext('2d'); const pimg = pc.createImageData(W, H);
+
+    // Lượt 1: lấy mẫu màu từ khoảng 40 khung (phát nhanh) để dựng bảng màu
+    const hist = new Float64Array(32768), S = Math.min(N, 40), sIdx = []; let sn = 0;
+    for (let s = 0; s < S; s++) sIdx.push(Math.floor(s * N / S));
+    await scan(sIdx, fps, cx, W, H, () => {
+      const d = cx.getImageData(0, 0, W, H).data;
+      for (let p = 0; p < d.length; p += 4) hist[((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3)]++;
+      sn++; prog(sn / S * 0.1); msg(`Lấy mẫu màu ${sn}/${S}…`);
+    }, 8, 8);
+    const pal = medianCut(hist, K), P = pal.length;
+    const lut = new Uint8Array(32768);
+    for (let i = 0; i < 32768; i++) {
+      const r = ((i >> 10) & 31) * 255 / 31, g = ((i >> 5) & 31) * 255 / 31, b = (i & 31) * 255 / 31; let bd = 1e18, bk = 0;
+      for (let k = 0; k < P; k++) { const c = pal[k].c, dd = (r - c[0]) ** 2 * 2 + (g - c[1]) ** 2 * 4 + (b - c[2]) ** 2 * 3; if (dd < bd) { bd = dd; bk = k; } }
+      lut[i] = bk;
+    }
+    const palhex = pal.map(p => p.c.map(v => v.toString(16).padStart(2, '0')).join('')).join('');
+    let chk = 0; for (let i = 0; i < palhex.length; i++) chk += palhex.charCodeAt(i);
+    const palSum = chk;
+
+    // Lượt 2: chuyển từng khung (phát liền, tự giảm tốc nếu máy xử lý chậm)
+    const segs = [], all = [], pairs = [], every = Math.max(3, Math.floor(N / 4));
+    let buf = [], bl = 0, done = 0, sub = [], segFrames = 0, segChk = 0;
+    const mmode = +$('#mode').value, multi = mmode === 2 || (mmode === 0 && N > 600);
+    const F = Math.max(KEY, Math.round(fps * 4 / KEY) * KEY);            // số khung mỗi phần: bội của keyframe để phần nào cũng mở đầu bằng keyframe
+    const closeSeg = () => {
+      if (buf.length) { sub.push(new Blob(buf)); buf = []; bl = 0; }
+      if (segFrames) segs.push({ frames: segFrames, chk: segChk, blobs: sub });
+      sub = []; segFrames = 0; segChk = 0;
+    };
+    for (let i = 0; i < N; i++) all.push(i);
+    // Tối ưu: [ngưỡng giữ màu cũ (khoảng cách màu có trọng số), độ dài tối thiểu của một đoạn ngang]
+    const OPT = [[0, 0], [700, 0], [1800, 2], [3600, 3]][+$('#opt').value | 0], prgb = new Int16Array(P * 3);
+    for (let k = 0; k < P; k++) { prgb[k * 3] = pal[k].c[0]; prgb[k * 3 + 1] = pal[k].c[1]; prgb[k * 3 + 2] = pal[k].c[2]; }
+    let prev = null, want = false, kb = 0, kc = 0, db = 0, dc = 0, proj = 0;
+    const capMB = Math.min(300, Math.max(1, +$('#cap').value || 8)), nKeys = Math.ceil(N / KEY);
+    const t0 = performance.now();
+    await scan(all, fps, cx, W, H, i => {
+      const d = cx.getImageData(0, 0, W, H).data, idx = new Uint8Array(W * H);
+      for (let p = 0, q = 0; q < idx.length; p += 4, q++) idx[q] = lut[((d[p] >> 3) << 10) | ((d[p + 1] >> 3) << 5) | (d[p + 2] >> 3)];
+      if (OPT[0] && prev && i % KEY !== 0) {            // giữ màu cũ nếu màu thật của điểm ảnh chỉ lệch nhẹ so với màu đang hiển thị
+        for (let q = 0, p = 0; q < idx.length; q++, p += 4) {
+          const pk = prev[q]; if (idx[q] === pk) continue;
+          const dr = d[p] - prgb[pk * 3], dg = d[p + 1] - prgb[pk * 3 + 1], db = d[p + 2] - prgb[pk * 3 + 2];
+          if (2 * dr * dr + 4 * dg * dg + 3 * db * db <= OPT[0]) idx[q] = pk;
+        }
+      }
+      if (OPT[1]) {                                     // gộp các đoạn ngang quá ngắn vào đoạn bên trái
+        for (let y = 0; y < H; y++) {
+          const o = y * W; let x = 0;
+          while (x < W) {
+            const c = idx[o + x]; let e = x + 1; while (e < W && idx[o + e] === c) e++;
+            if (e - x < OPT[1] && x > 0 && e < W) { const nc = idx[o + x - 1]; for (let k = x; k < e; k++) idx[o + k] = nc; }
+            x = e;
+          }
+        }
+      }
+      const pv0 = i % KEY === 0 ? null : prev;
+      const line = VER === 3 ? encode(idx, pv0, W, H) : encode2(idx, pv0, VER === 1);
+      let ls = 0; for (let j = 0; j < line.length; j++) ls += line.charCodeAt(j);
+      chk += ls; segChk += ls; segFrames++;
+      buf.push(line, '\n'); bl += line.length + 1; done++;
+      if (bl > 4e6) { sub.push(new Blob(buf)); buf = []; bl = 0; }   // xả vào Blob để không giữ cả file trong RAM
+      if (multi && segFrames === F) closeSeg();
+      if (pv0 === null) { kb += line.length + 1; kc++; } else { db += line.length + 1; dc++; }
+      if (kc >= 1 && dc >= 8) {                       // ước tính tổng dung lượng = keyframe + khung delta
+        proj = (kb / kc) * nKeys + (db / dc) * Math.max(0, N - nKeys);
+        const chkP = multi ? proj * Math.min(F, N) / N : proj;        // kiểu nhiều phần: so từng phần với giới hạn
+        if (dc % 8 === 0 && chkP / 1048576 > capMB * 1.1) {
+          const want = Math.max(1000, Math.round(W * H * capMB * 1048576 / chkP * 0.85 / 1000) * 1000);
+          throw new Error(`Ước tính ${multi ? 'mỗi phần' : 'file'} khoảng ${(chkP / 1048576).toFixed(0)} MB, vượt giới hạn ${capMB} MB. Hãy giảm pixel mỗi khung xuống khoảng ${want.toLocaleString('vi')}, hoặc giảm độ dài, fps hay số màu, rồi chuyển lại.`);
+        }
+      }
+      if (VER === 3) {                                  // lấy mẫu vài cặp khung để ước tính số khối
+        if (want) { pairs[pairs.length - 1].push(idx); want = false; }
+        if (i % every === 2 && i + 1 < N) { pairs.push([idx]); want = true; }
+      }
+      prev = idx;
+      if (i % 10 === 0 || i === N - 1) {
+        for (let q = 0; q < idx.length; q++) { const c = pal[idx[q]].c; pimg.data[q * 4] = c[0]; pimg.data[q * 4 + 1] = c[1]; pimg.data[q * 4 + 2] = c[2]; pimg.data[q * 4 + 3] = 255; }
+        pc.putImageData(pimg, 0, 0);
+      }
+      const el = (performance.now() - t0) / 1000, left = i > 5 ? el / (i + 1) * (N - i - 1) : 0;
+      prog(0.1 + (i + 1) / N * 0.9); msg(`Khung ${i + 1}/${N}` + (proj ? ` • ước tính ${(proj / 1048576).toFixed(1)} MB` : '') + (left ? ` • còn khoảng ${Math.ceil(left)} giây` : '') + '…');
+    }, Math.min(2, 40 / fps), 40 / fps);
+    if (done < N) throw new Error('Video kết thúc sớm: chỉ đọc được ' + done + '/' + N + ' khung');
+    closeSeg();
+
+    const title = ($('#title').value || 'Video').replace(/[\r\n]+/g, ' ').trim();
+    const base = title.replace(/[^\p{L}\p{N}_ -]+/gu, '').trim().replace(/\s+/g, '_') || 'video';
+    const CODEC = ['', 'rle-delta-sym1', 'rle-delta-sym2', 'rle-rowdelta'][VER];
+    let est = null, extra = [], files, maxPart;
+    if (VER === 3) {
+      let tot = 0, chg = 0, n = 0;
+      for (const [a, b] of pairs) { if (!b) continue; const ra = rectsOf(a, W, H), rb = rectsOf(b, W, H), sa = new Set(ra); tot += ra.length; chg += rb.filter(x => !sa.has(x)).length; n++; }
+      const estR = n ? Math.round(tot / n) : 0, estC = n ? Math.round(chg / n) : 0, step = estC <= 450 ? 1 : estC <= 900 ? 2 : 3;
+      est = ['est_rects=' + estR, 'est_changes=' + estC, 'suggest_step=' + step];
+      extra = [['Khối mỗi khung (ước tính)', `${estR} khối, ${estC} khối đổi mới`], ['Gợi ý cho player', step === 1 ? 'vẽ đủ fps' : 'vẽ mỗi ' + step + ' khung nếu máy yếu']];
+    }
+    const meta = ['width=' + W, 'height=' + H, 'fps=' + fps, 'frames=' + N, 'colors=' + P, 'keyframe=' + KEY, 'codec=' + CODEC];
+    if (multi) {
+      // Mục lục (CVF3, requires=parts) + các file phần CVP1: mỗi phần bắt đầu bằng keyframe, có checksum riêng
+      files = segs.map((sg, k) => ({ name: `${base}_${String(k + 1).padStart(4, '0')}.cvp`, blob: new Blob([`CVP1 ${base} ${k + 1} ${sg.frames} ${sg.chk}\n`, ...sg.blobs]) }));
+      const head = ['CVF3 ' + title, ...meta, 'requires=' + (VER === 3 ? 'parts,rowrun' : 'parts'), 'parts=' + segs.length, 'part_frames=' + F, 'part_name=' + base,
+        'checksum=' + palSum, ...(est || []), 'created_by=CVF Converter (web)', '---'];
+      files.unshift({ name: base + '.cvf', blob: new Blob([head.join('\n') + '\n' + palhex + '\n' + segs.map(g => g.frames + ' ' + g.chk).join('\n') + '\n']) });
+      maxPart = Math.max(...files.slice(1).map(f => f.blob.size));
+    } else {
+      let htext;
+      if (VER === 3) htext = ['CVF3 ' + title, ...meta, 'requires=rowrun', 'checksum=' + chk, ...est, 'created_by=CVF Converter (web)', '---'].join('\n') + '\n' + palhex + '\n';
+      else htext = 'CVF' + VER + ' ' + title + '\n' + [W, H, fps, N, P, chk, KEY].join(' ') + '\n' + palhex + '\n';   // dòng 2: "W H FPS N P CHK K"
+      files = [{ name: base + '.cvf', blob: new Blob([htext, ...segs[0].blobs]) }];
+      maxPart = files[0].blob.size;
+    }
+    out = { files, name: base };
+    const total = files.reduce((a, f) => a + f.blob.size, 0), mb = maxPart / 1048576;
+    const rows = [['Video', title], ['Kích thước khung', `${W}×${H} (${(W * H).toLocaleString('vi')} pixel)`], ['Khung hình', `${N} khung • ${fps} fps • ${(N / fps).toFixed(1)} giây`],
+      ['Bảng màu', P + ' màu'], ['Định dạng', 'CVF' + VER + ' • keyframe mỗi ' + KEY + ' khung'], ...extra,
+      ...(multi ? [['Chia phần', `${segs.length} phần (${F} khung mỗi phần) + 1 file mục lục`]] : []),
+      ['Dung lượng', (total / 1048576).toFixed(2) + ' MB' + (multi ? ` • phần lớn nhất ${mb.toFixed(2)} MB` : '')]]
+      .concat(mb > 3 ? [['Lưu ý', (multi ? 'Phần lớn nhất' : 'File') + ' lớn hơn 3 MB, dễ làm game crash trên máy yếu. Hãy giảm số pixel mỗi khung, fps hoặc số màu rồi chuyển lại.']] : []);
+    const dl = $('#stats'); dl.replaceChildren();
+    for (const [k, v] of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; dl.append(a, b); }
+    $('#res').hidden = false; prog(1); msg('Xong. Bấm nút lưu ở phần Kết quả.');
+  } catch (e) {
+    if (e === 0) { msg('Đã dừng.'); prog(0); } else { console.error(e); msg('Lỗi khi chuyển đổi: ' + (e && e.message || e), true); }
+  } finally { busy = false; $('#go').disabled = !vid; $('#stop').hidden = true; }
+}
+
+$('#go').onclick = run;
+$('#stop').onclick = () => { stopReq = true; };
+// ZIP tối giản (1 file, nén deflate nếu trình duyệt hỗ trợ) để mang được file đuôi .cvf
+const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function crcOfBlob(blob) {
+  let c = 0xFFFFFFFF; const rd = blob.stream().getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; for (let i = 0; i < value.length; i++) c = crcT[(c ^ value[i]) & 255] ^ (c >>> 8); }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+async function zipMany(files) {                        // ZIP nhiều file, xử lý từng file theo luồng
+  const enc = new TextEncoder(), chunks = [], cds = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name); let data = f.blob, method = 0;
+    if (window.CompressionStream) {
+      try { data = await new Response(f.blob.stream().pipeThrough(new CompressionStream('deflate-raw'))).blob(); method = 8; }
+      catch (e) { data = f.blob; method = 0; }
+    }
+    const crc = await crcOfBlob(f.blob), cs = data.size, us = f.blob.size, n = nm.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true); lh.setUint16(12, 33, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, cs, true); lh.setUint32(22, us, true); lh.setUint16(26, n, true);
+    chunks.push(lh, nm, data); cds.push({ nm, method, crc, cs, us, off }); off += 30 + n + cs;
+  }
+  let cdSize = 0;
+  for (const c of cds) {
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, c.method, true); ch.setUint16(14, 33, true);
+    ch.setUint32(16, c.crc, true); ch.setUint32(20, c.cs, true); ch.setUint32(24, c.us, true); ch.setUint16(28, c.nm.length, true); ch.setUint32(42, c.off, true);
+    chunks.push(ch, c.nm); cdSize += 46 + c.nm.length;
+  }
+  const en = new DataView(new ArrayBuffer(22));
+  en.setUint32(0, 0x06054b50, true); en.setUint16(8, cds.length, true); en.setUint16(10, cds.length, true); en.setUint32(12, cdSize, true); en.setUint32(16, off, true);
+  chunks.push(en);
+  return new Blob(chunks, { type: 'application/zip' });
+}
+async function saveOut(kind) {
+  if (!out) return;
+  const d = window.claude && await window.claude.use('downloads');
+  if (!d) { msg('Chế độ xem này không lưu được file. Hãy mở trang này trong trình duyệt.', true); return; }
+  if (kind !== 'zip' && out.files.length > 1) { msg('Video nhiều phần chỉ lưu được dạng .zip.', true); return; }
+  try {
+    msg('Đang chuẩn bị file…');
+    const f = kind === 'zip' ? { filename: out.name + '.zip', data: await zipMany(out.files) } : { filename: out.name + '.cvf.txt', data: out.files[0].blob };
+    await d.save(f);
+    msg('Đã lưu ' + f.filename + (kind !== 'zip' ? '.' : out.files.length > 1 ? '. Giải nén TẤT CẢ file vào cùng một thư mục workspace/ColorVideo (file .cvf là mục lục, các file .cvp là các phần).' : '. Giải nén ra file .cvf rồi bỏ vào workspace/ColorVideo.'));
+  } catch (e) { if (e && e.code !== 'declined') msg('Không lưu được: ' + (e.message || e.code), true); else msg('Đã hủy lưu.'); }
+}
+$('#save').onclick = () => saveOut('zip');
+$('#savetxt').onclick = () => saveOut('txt');
+</script>
+</body>
+</html>
